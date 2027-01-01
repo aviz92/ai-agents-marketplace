@@ -62,6 +62,9 @@ packages = ["src/marketplace"]
 "skills" = "marketplace/skills"
 "plugins" = "marketplace/plugins"
 "rules" = "marketplace/rules"
+"commands" = "marketplace/commands"
+"subagents" = "marketplace/subagents"
+"external-plugins" = "marketplace/external-plugins"
 "templates" = "marketplace/templates"
 
 [tool.ruff]
