@@ -154,11 +154,6 @@ class TestLoadCatalog:
         ids = [item.id for item in load_catalog()]
         assert ids == ["good"], f"Only the complete item must load, got {ids}"
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AttributeError,
-        reason="Known bug: metadata.yaml holding a list crashes the whole catalog",
-    )
     def test_load_catalog_non_mapping_metadata_skips_only_that_item(self, fake_root: Path) -> None:
         _write_item(fake_root, "skills", "good", "name: Good\n", "skill.md")
         _write_item(fake_root, "skills", "bad", "- a\n- b\n", "skill.md")

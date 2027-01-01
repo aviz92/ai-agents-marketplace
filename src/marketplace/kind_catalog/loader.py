@@ -19,6 +19,8 @@ def _load_item(item_dir: Path, cfg: KindConfig) -> CatalogItem | None:
     if not metadata_file.is_file():
         return None
     metadata = yaml.safe_load(metadata_file.read_text(encoding="utf-8")) or {}
+    if not isinstance(metadata, dict):
+        raise ValueError(f"{METADATA_FILE} must be a mapping")
     if cfg.body_filename:
         body_file = item_dir / cfg.body_filename
         if not body_file.is_file():

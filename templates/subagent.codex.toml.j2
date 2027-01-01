@@ -1,7 +1,7 @@
 # version: {{ item.version }}
 {% if item.origin %}# origin: {{ item.origin }}
 {% endif %}
-name = {{ item.id | toml_string }}
-description = {{ item.description | toml_string }}
-model = {{ model | toml_string }}
+name = {{ item.id | quoted }}
+description = {{ item.description | quoted }}
+model = {{ model | quoted }}
 developer_instructions = {{ item.content | toml_multiline }}

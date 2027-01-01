@@ -1,5 +1,5 @@
 ---
-description: "{{ item.description }}"
+description: {{ item.description | quoted }}
 version: {{ item.version }}
 {% if item.origin %}origin: {{ item.origin }}
 {% endif %}{% if item.globs %}

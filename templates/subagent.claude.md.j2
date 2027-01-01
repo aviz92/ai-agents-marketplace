@@ -1,6 +1,6 @@
 ---
 name: {{ item.id }}
-description: "{{ item.description }}"
+description: {{ item.description | quoted }}
 model: {{ model }}
 {% if item.tools %}tools: {{ item.tools }}
 {% endif %}

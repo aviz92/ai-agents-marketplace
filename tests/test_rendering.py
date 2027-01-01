@@ -105,8 +105,6 @@ _EXPECTED: dict[tuple[str, str], Expected] = {
     ),
 }
 _PAIRS = sorted(_EXPECTED)
-# Outputs that already escape the description, or do not contain it at all.
-_QUOTE_SAFE = {("subagent", "codex"), ("rule", "copilot")}
 
 
 def _parse(path: Path) -> tuple[dict[str, Any], str]:
@@ -163,29 +161,25 @@ class TestRenderedOutput:
         ), f"{kind}/{target_id}: stray origin"
 
     @pytest.mark.parametrize(
-        ("kind", "target_id"),
+        "description",
         [
-            pytest.param(
-                *pair,
-                marks=(
-                    []
-                    if pair in _QUOTE_SAFE
-                    else pytest.mark.xfail(
-                        strict=True,
-                        raises=yaml.YAMLError,
-                        reason="Known bug: templates do not escape quotes in the description",
-                    )
-                ),
-            )
-            for pair in _PAIRS
+            'Use when asked to "review" code',
+            "Windows path C:\\new\\table",
+            "First line\nsecond line: # not a comment",
+            "Avi's עברית 🤖",
         ],
+        ids=["quotes", "backslashes", "multiline", "unicode"],
     )
-    def test_rendered_file_description_with_quotes_stays_parseable(
-        self, project_dir: Path, kind: str, target_id: str
+    @pytest.mark.parametrize(("kind", "target_id"), _PAIRS)
+    def test_rendered_file_special_characters_in_description_survive(
+        self, project_dir: Path, kind: str, target_id: str, description: str
     ) -> None:
-        item = replace(_ITEMS[kind], description='Use when asked to "review" code')
+        item = replace(_ITEMS[kind], description=description)
         metadata, _ = _parse(_render(project_dir, kind, target_id, item))
-        assert metadata.get("description", item.description) == item.description
+        expected = {**_EXPECTED[(kind, target_id)].metadata}
+        if "description" in expected:
+            expected["description"] = description
+        assert metadata == expected, f"{kind}/{target_id}: wrong metadata {metadata}"
 
 
 class TestRealCatalogRendering:

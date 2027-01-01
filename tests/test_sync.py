@@ -9,7 +9,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-import yaml
 from InquirerPy.base.control import Choice
 from rich.console import Console
 
@@ -159,14 +158,21 @@ class TestSyncErrors:
         stderr = _stderr(capsys)
         assert "No team.yaml found" in stderr, f"File not named: {stderr!r}"
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=yaml.YAMLError,
-        reason="Known bug: YAML syntax errors in the manifest escape as a traceback",
+    @pytest.mark.parametrize(
+        ("manifest", "message"),
+        [
+            ("claude:\n  skills: [a\nrules: b\n", "YAML syntax error, line 3: expected ',' or ']'"),
+            ("claude: \x00\n", "YAML syntax error, unacceptable character #x0000"),
+        ],
+        ids=["unclosed_list", "control_character"],
     )
-    def test_run_sync_manifest_with_yaml_syntax_error_exits_one(self, sync: _Sync) -> None:
-        code, _ = sync("claude: [unclosed\n", install_all=True)
+    def test_run_sync_manifest_with_yaml_syntax_error_explains_it(
+        self, sync: _Sync, capsys: pytest.CaptureFixture[str], manifest: str, message: str
+    ) -> None:
+        code, _ = sync(manifest, install_all=True)
+        stderr = _stderr(capsys)
         assert code == 1, f"Wrong exit code: {code}"
+        assert message in stderr, f"Expected {message!r} in {stderr!r}"
 
 
 class TestPromptSyncAgentsRows:
