@@ -15,6 +15,7 @@ _DEFAULT_MODEL_STRENGTH = ModelStrength.REGULAR.value
 class Subagent(CatalogItem):
     kind: ClassVar[Kind] = SUBAGENT_KIND.kind_name
     model_strength: str = _DEFAULT_MODEL_STRENGTH
+    tools: str = ""
 
     @classmethod
     def from_metadata(
@@ -29,4 +30,5 @@ class Subagent(CatalogItem):
         return cls(
             **cls._common_fields(item_id, metadata, content, path),
             model_strength=strength,
+            tools=str(metadata.get("tools") or ""),
         )

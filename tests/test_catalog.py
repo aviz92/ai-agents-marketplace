@@ -107,6 +107,14 @@ class TestLoadCatalog:
         assert isinstance(item, Subagent), f"Expected a Subagent, got {type(item).__name__}"
         assert item.model_strength == "weak", f"model_strength not read: {item.model_strength}"
 
+    def test_load_catalog_subagent_reads_tools_from_metadata(self, fake_root: Path) -> None:
+        _write_item(
+            fake_root, "subagents", "tooled", "name: Tooled\ntools: Read, Grep\n", "subagent.md"
+        )
+        item = load_catalog()[0]
+        assert isinstance(item, Subagent), f"Expected a Subagent, got {type(item).__name__}"
+        assert item.tools == "Read, Grep", f"Wrong tools: {item.tools!r}"
+
     def test_load_catalog_subagent_invalid_model_strength_skips_item_silently(
         self, fake_root: Path
     ) -> None:

@@ -233,6 +233,19 @@ class TestInstallSubagentToTarget:
             project_dir / ".claude/agents/sample-subagent.md"
         ).is_file(), "Subagent must install under .claude/agents"
 
+    @pytest.mark.parametrize(
+        ("tools", "expected_lines"),
+        [("Read, Grep", ["tools: Read, Grep"]), ("", [])],
+    )
+    def test_install_subagent_to_target_claude_writes_tools_only_when_set(
+        self, project_dir: Path, sample_subagent: Subagent, tools: str, expected_lines: list[str]
+    ) -> None:
+        sample_subagent.tools = tools
+        install_to_target("claude", [sample_subagent], project_dir)
+        text = (project_dir / ".claude/agents/sample-subagent.md").read_text()
+        actual = [line for line in text.splitlines() if line.startswith("tools:")]
+        assert actual == expected_lines, f"Wrong tools frontmatter:\n{text}"
+
     def test_install_subagent_to_target_copilot_writes_dot_github_agents(
         self, project_dir: Path, sample_subagent: Subagent
     ) -> None:
