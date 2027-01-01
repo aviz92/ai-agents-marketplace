@@ -19,8 +19,9 @@ COMMAND_FILENAME_FMT = "{id}.md"
 COMMAND_TEMPLATE_FMT = "command.{agent}.md.j2"
 
 SUBAGENTS_DIR_FMT = ".{agent}/agents"
-SUBAGENT_FILENAME_FMT = "{id}.md"
+SUBAGENT_FILENAME_FMT = "{{id}}.{extension}"
 COPILOT_SUBAGENT_FILENAME_FMT = "{id}.agent.md"
-SUBAGENT_TEMPLATE_FMT = "subagent.{agent}.md.j2"
+SUBAGENT_TEMPLATE_FMT = "subagent.{agent}.{extension}.j2"
 
-VERSION_RE = re.compile(r"^version:\s*(\S+)", re.MULTILINE)
+# TOML output carries the version in a comment, everything else in YAML frontmatter.
+VERSION_RE = re.compile(r"^(?:# )?version:\s*(\S+)", re.MULTILINE)

@@ -1,11 +1,13 @@
 """Tests for marketplace.installer — rendering and writing artifacts into a project."""
 
+import tomllib
 from io import StringIO
 from pathlib import Path
 
 import pytest
 from rich.console import Console
 
+from marketplace.cli.status import get_installed_subagent_versions_by_target
 from marketplace.cli.sync.render import print_results
 from marketplace.installer import (
     InstallResult,
@@ -210,7 +212,7 @@ class TestInstallSubagentToTarget:
         "codex": "gpt-5.1-codex-mini",
     }
 
-    @pytest.mark.parametrize("target_id", sorted(SUBAGENT_TARGETS))
+    @pytest.mark.parametrize("target_id", sorted(set(SUBAGENT_TARGETS) - {"codex"}))
     def test_install_subagent_to_target_writes_native_file_with_name_and_model(
         self, project_dir: Path, sample_subagent: Subagent, target_id: str
     ) -> None:
@@ -245,6 +247,38 @@ class TestInstallSubagentToTarget:
         text = (project_dir / ".claude/agents/sample-subagent.md").read_text()
         actual = [line for line in text.splitlines() if line.startswith("tools:")]
         assert actual == expected_lines, f"Wrong tools frontmatter:\n{text}"
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "# Sample body\n",
+            'Say "hi", run `\\d+\\n` — עברית 🤖\n',
+            'Docstring: """quoted""" and """"four""""\n',
+            'Ends with a quote "',
+        ],
+    )
+    def test_install_subagent_to_target_codex_writes_valid_toml(
+        self, project_dir: Path, sample_subagent: Subagent, content: str
+    ) -> None:
+        sample_subagent.content = content
+        sample_subagent.description = 'Uses "quotes" and \\ backslashes 🤖'
+        install_to_target("codex", [sample_subagent], project_dir)
+        text = (project_dir / ".codex/agents/sample-subagent.toml").read_text(encoding="utf-8")
+        assert tomllib.loads(text) == {
+            "name": "sample-subagent",
+            "description": sample_subagent.description,
+            "model": self._EXPECTED_WEAK_MODEL["codex"],
+            "developer_instructions": content,
+        }, f"Wrong Codex agent file:\n{text}"
+
+    def test_install_subagent_to_target_codex_version_is_detected(
+        self, project_dir: Path, sample_subagent: Subagent
+    ) -> None:
+        install_to_target("codex", [sample_subagent], project_dir)
+        versions = get_installed_subagent_versions_by_target(
+            sample_subagent.id, SUBAGENT_TARGETS, project_dir
+        )
+        assert versions == {"codex": "1.0.0"}, f"Installed version not detected: {versions}"
 
     def test_install_subagent_to_target_copilot_writes_dot_github_agents(
         self, project_dir: Path, sample_subagent: Subagent
