@@ -1,0 +1,11 @@
+name: Agent Behavior
+description: Core agent behavior — language, task scope, and discipline rules for AI coding agents
+tags:
+- agent
+- behavior
+author: aviz92
+version: 1.1.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace
+globs:
+- '**/*.py'
+alwaysApply: false

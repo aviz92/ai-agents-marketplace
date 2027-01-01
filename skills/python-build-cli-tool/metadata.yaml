@@ -1,0 +1,6 @@
+name: Python Build CLI Tool
+description: Build a production-ready Python CLI tool using python-base-command — entry points, commands, logging, errors
+tags: [python, cli, scaffolding]
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace

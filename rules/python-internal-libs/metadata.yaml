@@ -1,0 +1,11 @@
+name: Python Internal Libs
+description: Internal library stack policy — prefer the aviz92 internal libraries and verify APIs from GitHub READMEs
+tags:
+- python
+- internal-libs
+author: aviz92
+version: 1.1.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace
+globs:
+- '**/*.py'
+alwaysApply: false

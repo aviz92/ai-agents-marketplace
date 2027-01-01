@@ -1,0 +1,15 @@
+name: Docker Security
+description: Docker security hardening — image hygiene, runtime security, build practices, and Compose
+tags:
+- docker
+- security
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace
+globs:
+- '**/Dockerfile'
+- '**/Dockerfile.*'
+- '**/docker-compose*.yml'
+- '**/docker-compose*.yaml'
+- '**/.dockerignore'
+alwaysApply: false
