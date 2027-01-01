@@ -331,6 +331,23 @@ you approve — opens a GitHub pull request or GitLab merge request on that repo
 
 ---
 
+### Step 14 — Use this checkout as your global Claude Code setup
+
+`.claude-plugin/marketplace.json` exposes the locally rendered `.claude/` folder as a plugin,
+so Claude Code loads skills, commands and sub-agents straight from your checkout:
+
+```bash
+task claude
+claude plugin marketplace add /path/to/ai-agents-marketplace
+claude plugin install aviz@avizbuilder
+ln -s /path/to/ai-agents-marketplace/.claude/rules ~/.claude/rules
+```
+
+Plugins cannot carry rules, hence the symlink. After editing an artifact, run `task claude`
+and start a new session. Rules with `globs` load only for matching files, unless `alwaysApply` is true.
+
+---
+
 ## Available Commands
 
 ```bash

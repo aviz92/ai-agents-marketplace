@@ -1,0 +1,6 @@
+name: Testing
+description: ALWAYS use when writing, reviewing, fixing or improving tests, touching tests/ or test_*.py, discussing pytest, coverage, fixtures or conftest, or creating a new module that needs tests
+tags: [python, testing, pytest]
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace

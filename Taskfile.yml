@@ -44,3 +44,8 @@ tasks:
     desc: Launch the interactive generate TUI in the current directory.
     cmds:
       - "{{.UV_BIN}} run agents-marketplace generate"
+
+  claude:
+    desc: Re-render local agent files, including .claude/ that Claude Code loads as the `aviz` plugin.
+    cmds:
+      - "{{.UV_BIN}} run agents-marketplace sync --all --force"

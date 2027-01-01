@@ -1,0 +1,13 @@
+{
+    "name": "avizbuilder",
+    "owner": {
+        "name": "Avi Zaguri"
+    },
+    "plugins": [
+        {
+            "name": "aviz",
+            "source": "./.claude",
+            "description": "Personal skills, commands and sub-agents, rendered into .claude/ by `task claude`"
+        }
+    ]
+}

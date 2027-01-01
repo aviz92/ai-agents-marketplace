@@ -1,0 +1,6 @@
+name: New Project
+description: ALWAYS use when creating, scaffolding or bootstrapping a new project, repo, package, app or service, or when deciding how to structure one
+tags: [python, scaffolding]
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace
