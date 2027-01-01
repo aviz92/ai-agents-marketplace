@@ -28,11 +28,11 @@ class CommandTargetInfo:
         return f"{self.dir}/"
 
     @classmethod
-    def for_agent(cls, agent_id: str) -> CommandTargetInfo:
+    def for_agent(cls, agent_id: str, extension: str) -> CommandTargetInfo:
         return cls(
             dir=COMMANDS_DIR_FMT.format(agent=agent_id),
-            filename_pattern=COMMAND_FILENAME_FMT,
-            template=COMMAND_TEMPLATE_FMT.format(agent=agent_id),
+            filename_pattern=COMMAND_FILENAME_FMT.format(extension=extension),
+            template=COMMAND_TEMPLATE_FMT.format(agent=agent_id, extension=extension),
             covers=[AGENT_NAMES[agent_id]],
         )
 
@@ -40,13 +40,13 @@ class CommandTargetInfo:
 @cache
 def command_targets() -> dict[str, CommandTargetInfo]:
     return {
-        AGENT_CLAUDE: CommandTargetInfo.for_agent(AGENT_CLAUDE),
-        AGENT_GEMINI: CommandTargetInfo.for_agent(AGENT_GEMINI),
-        AGENT_CURSOR: CommandTargetInfo.for_agent(AGENT_CURSOR),
+        AGENT_CLAUDE: CommandTargetInfo.for_agent(AGENT_CLAUDE, "md"),
+        AGENT_GEMINI: CommandTargetInfo.for_agent(AGENT_GEMINI, "toml"),
+        AGENT_CURSOR: CommandTargetInfo.for_agent(AGENT_CURSOR, "md"),
         AGENT_COPILOT: CommandTargetInfo(
             dir=COPILOT_PROMPTS_DIR,
             filename_pattern=COPILOT_COMMAND_FILENAME_FMT,
-            template=COMMAND_TEMPLATE_FMT.format(agent=AGENT_COPILOT),
+            template=COMMAND_TEMPLATE_FMT.format(agent=AGENT_COPILOT, extension="md"),
             covers=[AGENT_NAMES[AGENT_COPILOT]],
         ),
     }

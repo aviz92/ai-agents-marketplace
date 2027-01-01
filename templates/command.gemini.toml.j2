@@ -1,0 +1,5 @@
+# version: {{ item.version }}
+{% if item.origin %}# origin: {{ item.origin }}
+{% endif %}
+description = {{ item.description | quoted }}
+prompt = {{ item.content | toml_multiline }}

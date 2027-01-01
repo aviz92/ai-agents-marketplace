@@ -37,15 +37,16 @@ AGENT_MODEL_STRENGTHS: dict[str, dict[ModelStrength, str]] = {
         ModelStrength.REGULAR: "gpt-4.1",
         ModelStrength.WEAK: "o4-mini",
     },
+    # Gemini CLI aliases: they follow the newest model of each tier.
     AGENT_GEMINI: {
-        ModelStrength.STRONG: "gemini-3-pro",
-        ModelStrength.REGULAR: "gemini-3-flash",
-        ModelStrength.WEAK: "gemini-3-flash-lite",
+        ModelStrength.STRONG: "pro",
+        ModelStrength.REGULAR: "flash",
+        ModelStrength.WEAK: "flash-lite",
     },
     AGENT_CODEX: {
-        ModelStrength.STRONG: "gpt-5.1-codex-max",
-        ModelStrength.REGULAR: "gpt-5.1-codex",
-        ModelStrength.WEAK: "gpt-5.1-codex-mini",
+        ModelStrength.STRONG: "gpt-6.3-astra",
+        ModelStrength.REGULAR: "gpt-6.2-sol",
+        ModelStrength.WEAK: "gpt-6-luna",
     },
 }
 
