@@ -20,7 +20,7 @@ via their own install script.
 
 ## 🎬 Demo
 
-![agents-marketplace demo](assets/agents-marketplace-readme.gif)
+![Terminal demo in five steps: fork the catalog, run generate in your project, commit agents-marketplace.yaml, run sync to write the files, and teammates run sync to get the same setup](assets/agents-marketplace-readme.gif)
 
 
 ## 📖 How to Use
@@ -120,9 +120,13 @@ Review pre-checked targets (based on auto-detection) and adjust if needed.
 
 ---
 
-### Step 9 — Confirm installation
+### Step 9 — Review the preview
 
-> Files are written, for example:
+`generate` shows a **Manifest Preview**: each selected artifact with its version, and the target
+directories. At this point nothing is installed — `generate` only saves the manifest (Step 10).
+
+> The files themselves are written when you run `sync` (Step 11), on your machine as well as your
+> teammates'. For example:
 > ```
 > .claude/skills/create-skill/SKILL.md
 > .claude/rules/no-debug-code.md
