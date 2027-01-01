@@ -1,8 +1,10 @@
 """Tests for marketplace.installer — rendering and writing artifacts into a project."""
 
 import tomllib
+from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from rich.console import Console
@@ -12,6 +14,7 @@ from marketplace.cli.sync.render import print_results
 from marketplace.installer import (
     InstallResult,
     command_targets,
+    install_external_plugin,
     install_rules_to_target,
     install_skills_to_target,
     install_to_target,
@@ -19,7 +22,17 @@ from marketplace.installer import (
     subagent_targets,
     targets,
 )
-from marketplace.kind_catalog.models import CatalogItem, Command, Rule, Skill, Subagent
+from marketplace.installer.handlers.plugins import install_plugin
+from marketplace.installer.handlers.skills import install_skill
+from marketplace.installer.handlers.subagents import install_subagent
+from marketplace.kind_catalog.models import (
+    CatalogItem,
+    Command,
+    ExternalPlugin,
+    Rule,
+    Skill,
+    Subagent,
+)
 
 TARGETS = targets()
 RULE_TARGETS = rule_targets()
@@ -336,6 +349,50 @@ class TestReferenceInjection:
         assert (
             len(result.files_written) == 1
         ), f"{target_id} must write only the rule file, got {result.files_written}"
+
+
+class TestInstallExternalPlugin:
+    @pytest.mark.parametrize(("returncode", "success"), [(0, True), (1, False), (127, False)])
+    def test_install_external_plugin_success_follows_exit_code(
+        self, request: pytest.FixtureRequest, shell: SimpleNamespace, returncode: int, success: bool
+    ) -> None:
+        plugin = request.getfixturevalue("sample_external_plugin")
+        shell.returncode = returncode
+        result = install_external_plugin(plugin)
+        assert shell.commands == [plugin.install], f"Ran {shell.commands}"
+        assert result.success is success, f"Exit {returncode}: got success={result.success}"
+
+    def test_install_external_plugin_launch_error_is_reported_as_failure(
+        self, shell: SimpleNamespace, sample_external_plugin: ExternalPlugin
+    ) -> None:
+        shell.error = OSError("no shell")
+        result = install_external_plugin(sample_external_plugin)
+        assert not result.success, "A command that could not start must not count as success"
+        assert result.output == "no shell", f"Reason lost: {result.output!r}"
+
+
+class TestInstallDispatch:
+    def test_install_to_target_external_plugin_is_never_installed_per_agent(
+        self, project_dir: Path, sample_external_plugin: ExternalPlugin
+    ) -> None:
+        results = install_to_target("claude", [sample_external_plugin], project_dir)
+        assert not results, f"External plugins have their own flow, got {results}"
+
+    def test_install_subagent_wrong_item_type_raises_type_error(
+        self, project_dir: Path, sample_skill: CatalogItem
+    ) -> None:
+        with pytest.raises(TypeError, match="Expected a Subagent, got Skill"):
+            install_subagent("claude", [sample_skill], project_dir)
+
+    @pytest.mark.parametrize("installer", [install_skill, install_plugin])
+    def test_install_kind_without_template_raises_value_error(
+        self,
+        project_dir: Path,
+        sample_rule: CatalogItem,
+        installer: Callable[[str, list[CatalogItem], Path], InstallResult],
+    ) -> None:
+        with pytest.raises(ValueError, match="missing output_file or template"):
+            installer("claude", [sample_rule], project_dir)
 
 
 class TestTargetRegistries:

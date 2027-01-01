@@ -8,14 +8,20 @@ from InquirerPy.base.control import Choice
 from marketplace.cli import (
     build_item_choices,
     collect_installed_state,
+    get_installed_command_versions,
     get_installed_plugin_versions,
     get_installed_rule_versions,
     get_installed_versions,
     get_status_and_versions,
 )
+from marketplace.cli.status import get_installed_subagent_versions
 from marketplace.consts.display import STATUS_INSTALLED, STATUS_NOT_INSTALLED, STATUS_UPDATE
-from marketplace.installer import install_rules_to_target, install_skills_to_target
-from marketplace.kind_catalog.models import CatalogItem
+from marketplace.installer import (
+    install_rules_to_target,
+    install_skills_to_target,
+    install_to_target,
+)
+from marketplace.kind_catalog.models import CatalogItem, ExternalPlugin
 
 
 class TestVersionDetection:
@@ -52,6 +58,22 @@ class TestVersionDetection:
         install_skills_to_target("agents", [sample_plugin], project_dir)
         versions = get_installed_plugin_versions(sample_plugin.id, project_dir)
         assert versions == {"1.0.0"}, f"Expected {{'1.0.0'}}, got {versions}"
+
+    def test_get_installed_command_versions_after_install_returns_catalog_version(
+        self, project_dir: Path, sample_command: CatalogItem
+    ) -> None:
+        install_to_target("copilot", [sample_command], project_dir)
+        versions = get_installed_command_versions(sample_command.id, project_dir)
+        assert versions == {"1.0.0"}, f"Expected {{'1.0.0'}}, got {versions}"
+
+    def test_get_installed_subagent_versions_reads_markdown_and_toml(
+        self, project_dir: Path, sample_subagent: CatalogItem
+    ) -> None:
+        install_to_target("claude", [sample_subagent], project_dir)
+        sample_subagent.version = "2.0.0"
+        install_to_target("codex", [sample_subagent], project_dir)
+        versions = get_installed_subagent_versions(sample_subagent.id, project_dir)
+        assert versions == {"1.0.0", "2.0.0"}, f"Wrong versions: {versions}"
 
 
 class TestBuildItemChoices:
@@ -160,3 +182,27 @@ class TestStatus:
         status, versions = get_status_and_versions(sample_plugin, project_dir)
         assert status == STATUS_UPDATE, f"Wrong status: {status}"
         assert versions == {"1.0.0"}, f"Installed versions wrong: {versions}"
+
+    def test_get_status_command_and_subagent_installed_report_installed(
+        self, project_dir: Path, sample_command: CatalogItem, sample_subagent: CatalogItem
+    ) -> None:
+        install_to_target("claude", [sample_command, sample_subagent], project_dir)
+        for item in (sample_command, sample_subagent):
+            status, _ = get_status_and_versions(item, project_dir)
+            assert status == STATUS_INSTALLED, f"{item.kind}: wrong status {status}"
+
+    def test_get_status_external_plugin_is_never_tracked_as_installed(
+        self, project_dir: Path, sample_external_plugin: ExternalPlugin
+    ) -> None:
+        status, versions = get_status_and_versions(sample_external_plugin, project_dir)
+        assert status == STATUS_NOT_INSTALLED, f"Wrong status: {status}"
+        assert versions == set(), f"Expected no versions, got {versions}"
+
+    def test_get_status_installed_file_without_version_reports_not_installed(
+        self, project_dir: Path, sample_rule: CatalogItem
+    ) -> None:
+        rule_file = project_dir / ".claude/rules/sample-rule.md"
+        rule_file.parent.mkdir(parents=True)
+        rule_file.write_text("# Written by hand\n", encoding="utf-8")
+        status, _ = get_status_and_versions(sample_rule, project_dir)
+        assert status == STATUS_NOT_INSTALLED, f"Wrong status: {status}"

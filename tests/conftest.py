@@ -1,12 +1,81 @@
 """Global fixtures shared across all marketplace test modules."""
 
+import io
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
+from prompt_toolkit.application import Application, create_app_session
+from prompt_toolkit.input import create_pipe_input
+from prompt_toolkit.output import DummyOutput
+from rich.console import Console
 
 import marketplace.installer as _installer
 from marketplace.kind_catalog import loader as catalog
-from marketplace.kind_catalog.models import Command, Plugin, Rule, Skill, Subagent
+from marketplace.kind_catalog.models import Command, ExternalPlugin, Plugin, Rule, Skill, Subagent
+
+_SUBPROCESS = "marketplace.installer.install.subprocess"
+
+
+@pytest.fixture(autouse=True)
+def _forbid_real_external_installs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail any test that would run a third-party install command on this machine."""
+
+    def _refuse(command: str, **_: object) -> None:
+        pytest.fail(f"Test tried to run a real install command: {command}")
+
+    monkeypatch.setattr(_SUBPROCESS, SimpleNamespace(run=_refuse))
+
+
+@pytest.fixture
+def shell(_forbid_real_external_installs: None, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """Record external install commands in `commands` instead of running them.
+
+    Set `returncode` or `error` to simulate a failing install.
+    """
+    recorder = SimpleNamespace(returncode=0, error=None, commands=[])
+
+    def _run(command: str, **_: object) -> SimpleNamespace:
+        recorder.commands.append(command)
+        if recorder.error:
+            raise recorder.error
+        return SimpleNamespace(returncode=recorder.returncode)
+
+    monkeypatch.setattr(_SUBPROCESS, SimpleNamespace(run=_run))
+    return recorder
+
+
+@pytest.fixture
+def console() -> Console:
+    """A wide, colorless console that records what it prints; read it with `export_text()`."""
+    return Console(file=io.StringIO(), record=True, force_terminal=False, width=200)
+
+
+@pytest.fixture
+def press(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., None]]:
+    """Answer the real InquirerPy prompts with keystrokes: press(<prompt 1>, <prompt 2>, ...).
+
+    Every prompt reads its own closed pipe, so a missing or incomplete answer fails
+    right away instead of waiting forever for a key.
+    """
+    answers: list[str] = []
+    real_run = Application.run
+
+    def _run(app: Application[Any], *args: Any, **kwargs: Any) -> Any:
+        if not answers:
+            pytest.fail("A prompt was shown that the test did not answer")
+        with create_pipe_input() as pipe:
+            pipe.send_text(answers.pop(0))
+            pipe.close()
+            app.input = pipe
+            return real_run(app, *args, **kwargs)
+
+    monkeypatch.setattr(Application, "run", _run)
+    with create_app_session(output=DummyOutput()):
+        yield lambda *keys: answers.extend(keys)
+    assert not answers, f"Prompts that never appeared: {answers}"
 
 
 @pytest.fixture(autouse=True)
@@ -87,4 +156,16 @@ def sample_subagent() -> Subagent:
         version="1.0.0",
         content="# Sample subagent body\n",
         model_strength="weak",
+    )
+
+
+@pytest.fixture
+def sample_external_plugin() -> ExternalPlugin:
+    return ExternalPlugin(
+        id="sample-external",
+        name="Sample External",
+        description="An external plugin used in tests",
+        version="1.0.0",
+        source="https://example.com/sample",
+        install="sample-installer --yes",
     )

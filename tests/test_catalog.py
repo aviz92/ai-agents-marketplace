@@ -5,7 +5,16 @@ from pathlib import Path
 import pytest
 
 from marketplace.kind_catalog.loader import load_catalog
-from marketplace.kind_catalog.models import CatalogItem, Command, Plugin, Rule, Skill, Subagent
+from marketplace.kind_catalog.models import (
+    CatalogItem,
+    Command,
+    ExternalPlugin,
+    Plugin,
+    Rule,
+    Skill,
+    Subagent,
+)
+from marketplace.kind_catalog.registry import all_kinds, get_kind
 
 
 def _write_item(root: Path, kind_dir: str, item_id: str, metadata: str, body_file: str) -> None:
@@ -122,6 +131,49 @@ class TestLoadCatalog:
             fake_root, "subagents", "bad", "name: Bad\nmodel_strength: nope\n", "subagent.md"
         )
         assert load_catalog() == [], "Invalid model_strength must cause the item to be skipped"
+
+    def test_load_catalog_external_plugin_reads_source_and_install(self, fake_root: Path) -> None:
+        item_dir = fake_root / "external-plugins" / "ext"
+        item_dir.mkdir(parents=True)
+        (item_dir / "metadata.yaml").write_text(
+            "source: https://example.com\ninstall: run me\n", encoding="utf-8"
+        )
+        item = load_catalog()[0]
+        assert isinstance(item, ExternalPlugin), f"Wrong type: {type(item).__name__}"
+        assert (item.source, item.install) == (
+            "https://example.com",
+            "run me",
+        ), f"Wrong fields: {item}"
+
+    def test_load_catalog_skips_stray_files_and_dirs_without_metadata(
+        self, fake_root: Path
+    ) -> None:
+        _write_item(fake_root, "skills", "good", "name: Good\n", "skill.md")
+        (fake_root / "skills" / "README.md").write_text("stray\n", encoding="utf-8")
+        (fake_root / "skills" / "draft").mkdir()
+        ids = [item.id for item in load_catalog()]
+        assert ids == ["good"], f"Only the complete item must load, got {ids}"
+
+    @pytest.mark.xfail(
+        strict=True,
+        raises=AttributeError,
+        reason="Known bug: metadata.yaml holding a list crashes the whole catalog",
+    )
+    def test_load_catalog_non_mapping_metadata_skips_only_that_item(self, fake_root: Path) -> None:
+        _write_item(fake_root, "skills", "good", "name: Good\n", "skill.md")
+        _write_item(fake_root, "skills", "bad", "- a\n- b\n", "skill.md")
+        ids = [item.id for item in load_catalog()]
+        assert ids == ["good"], f"Only the broken item must be skipped, got {ids}"
+
+
+class TestKindRegistry:
+    def test_get_kind_returns_config_for_every_registered_kind(self) -> None:
+        for cfg in all_kinds():
+            assert get_kind(cfg.kind_name) is cfg, f"{cfg.kind_name}: wrong config"
+
+    def test_get_kind_unknown_kind_raises_value_error(self) -> None:
+        with pytest.raises(ValueError, match="Unknown artifact kind: 'nope'"):
+            get_kind("nope")
 
 
 class TestCatalogItemLabel:

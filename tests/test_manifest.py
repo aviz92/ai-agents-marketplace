@@ -1,19 +1,21 @@
 """Tests for marketplace.manifest and the non-interactive sync flow."""
 
 import io
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from rich.console import Console
 
 from marketplace.cli import run_sync
-from marketplace.kind_catalog.models import CatalogItem
+from marketplace.kind_catalog.models import CatalogItem, ExternalPlugin
 from marketplace.manifest import (
     MANIFEST_HEADER,
     MANIFEST_NAME,
     ManifestError,
     load_manifest,
     manifest_path,
+    resolve_flat,
     resolve_per_agent,
     save_manifest,
 )
@@ -174,6 +176,21 @@ class TestLoadManifest:
         with pytest.raises(ManifestError, match="forked_from"):
             load_manifest(project_dir)
 
+    @pytest.mark.parametrize(
+        ("target_id", "kind", "message"),
+        [
+            ("agents", "commands", "does not support commands"),
+            ("codex", "commands", "does not support commands"),
+            ("gemini", "skills", "does not support skills/plugins"),
+        ],
+    )
+    def test_load_manifest_unsupported_kind_for_target_raises_manifest_error(
+        self, project_dir: Path, target_id: str, kind: str, message: str
+    ) -> None:
+        _write_manifest(project_dir, f"{target_id}:\n  {kind}: [a]\n")
+        with pytest.raises(ManifestError, match=message):
+            load_manifest(project_dir)
+
 
 class TestResolvePerAgent:
     def test_resolve_per_agent_matches_items_per_target(
@@ -218,7 +235,41 @@ class TestResolvePerAgent:
         assert "cursor" not in per_target, "cursor not in manifest must not appear in result"
 
 
+class TestResolveFlat:
+    def test_resolve_flat_returns_known_items_and_reports_missing(
+        self, project_dir: Path, sample_skill: CatalogItem, sample_external_plugin: ExternalPlugin
+    ) -> None:
+        _write_manifest(project_dir, "external-plugins: [sample-external, sample-skill, ghost]\n")
+        manifest = load_manifest(project_dir)
+        assert manifest is not None
+        items, missing = resolve_flat(manifest, [sample_skill, sample_external_plugin])
+        assert items == [sample_external_plugin], f"Wrong items: {items}"
+        assert missing == [
+            "external-plugin:sample-skill",
+            "external-plugin:ghost",
+        ], f"Wrong missing refs: {missing}"
+
+
 class TestSaveManifest:
+    def test_save_manifest_external_items_roundtrip_sorted(
+        self, project_dir: Path, sample_skill: CatalogItem, sample_external_plugin: ExternalPlugin
+    ) -> None:
+        project_dir.mkdir()
+        other = replace(sample_external_plugin, id="another-external")
+        save_manifest(
+            project_dir,
+            {"claude": [sample_skill]},
+            external_items=[sample_external_plugin, other],
+        )
+        manifest = load_manifest(project_dir)
+        assert manifest is not None
+        assert manifest.flat == {
+            "external-plugins": ["another-external", "sample-external"]
+        }, f"Wrong external plugins: {manifest.flat}"
+        assert manifest.per_agent == {
+            "claude": {"skills": ["sample-skill"]}
+        }, f"Wrong targets: {manifest.per_agent}"
+
     def test_save_manifest_roundtrips_through_load(
         self, sample_skill: CatalogItem, sample_rule: CatalogItem, project_dir: Path
     ) -> None:

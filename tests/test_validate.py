@@ -1,5 +1,6 @@
 """Tests for marketplace.kind_catalog.validate — surfacing what the loader silently skips."""
 
+import io
 from pathlib import Path
 
 import pytest
@@ -234,6 +235,32 @@ class TestValidateCatalog:
         assert not validate_catalog(tmp_path), "Skills must not be checked for globs/alwaysApply"
 
 
+class TestValidateCatalogUnusableFiles:
+    def test_validate_catalog_non_mapping_metadata_reports_error(self, tmp_path: Path) -> None:
+        _write_item(tmp_path, "skills", "listy", "- a\n- b\n", "skill.md")
+        issues = validate_catalog(tmp_path)
+        assert [(i.severity, i.message) for i in issues] == [
+            ("error", "metadata.yaml must be a mapping")
+        ], f"Wrong issues: {issues}"
+
+    def test_validate_catalog_unreadable_body_reports_error(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _write_item(tmp_path, "skills", "locked", "name: X\n", "skill.md")
+        real_read_text = Path.read_text
+
+        def _read_text(path: Path, encoding: str | None = None) -> str:
+            if path.name == "skill.md":
+                raise PermissionError("denied")
+            return real_read_text(path, encoding=encoding)
+
+        monkeypatch.setattr(Path, "read_text", _read_text)
+        issues = validate_catalog(tmp_path)
+        assert [(i.severity, i.message) for i in issues] == [
+            ("error", "cannot read skill.md: denied")
+        ], f"Wrong issues: {issues}"
+
+
 class TestRunValidate:
     def test_run_validate_clean_catalog_returns_zero(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -256,3 +283,25 @@ class TestRunValidate:
         (item_dir / "skill.md").write_text("# Body\n", encoding="utf-8")
         monkeypatch.setattr(cli_validate, "get_marketplace_root", lambda: tmp_path)
         assert cli_validate.run_validate(Console(quiet=True)) == 1, "Any error must exit 1"
+
+    def test_run_validate_prints_each_issue_and_a_summary(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (tmp_path / "skills" / "broken").mkdir(parents=True)
+        _write_item(
+            tmp_path,
+            "rules",
+            "no-desc",
+            "name: X\nauthor: a\nversion: 1.0.0\norigin: https://x/y\nalwaysApply: true\n",
+            "rule.md",
+        )
+        monkeypatch.setattr(cli_validate, "get_marketplace_root", lambda: tmp_path)
+        output = io.StringIO()
+        cli_validate.run_validate(Console(file=output, force_terminal=False, width=500))
+        printed = output.getvalue()
+        for expected in (
+            "ERROR skill/broken: missing metadata.yaml",
+            "WARNING rule/no-desc: missing or empty 'description'",
+            "1 error(s), 1 warning(s).",
+        ):
+            assert expected in printed, f"Expected {expected!r} in:\n{printed}"
