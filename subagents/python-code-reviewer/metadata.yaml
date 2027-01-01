@@ -5,3 +5,5 @@ author: aviz92
 version: 1.0.0
 origin: https://github.com/aviz92/ai-agents-marketplace
 model_strength: strong
+tools: Read, Grep, Glob, Bash
+model: opus
