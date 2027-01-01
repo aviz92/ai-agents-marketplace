@@ -160,7 +160,7 @@ class TestInstallRulesToTarget:
         assert "alwaysApply: true" in text, f"alwaysApply missing:\n{text}"
 
     def test_install_rules_to_target_cursor_without_globs_omits_globs_line(
-        self, project_dir: Path, sample_rule: CatalogItem
+        self, project_dir: Path, sample_rule: Rule
     ) -> None:
         sample_rule.globs = []
         sample_rule.always_apply = False
@@ -170,7 +170,7 @@ class TestInstallRulesToTarget:
         assert "alwaysApply: false" in text, f"alwaysApply false missing:\n{text}"
 
     def test_install_rules_to_target_claude_scoped_rule_has_paths(
-        self, project_dir: Path, sample_rule: CatalogItem
+        self, project_dir: Path, sample_rule: Rule
     ) -> None:
         sample_rule.always_apply = False
         install_rules_to_target("claude", [sample_rule], project_dir)
@@ -185,7 +185,7 @@ class TestInstallRulesToTarget:
         assert "paths:" not in text, f"always-apply rule must not be path-scoped:\n{text}"
 
     def test_install_rules_to_target_copilot_apply_to_joins_globs(
-        self, project_dir: Path, sample_rule: CatalogItem
+        self, project_dir: Path, sample_rule: Rule
     ) -> None:
         sample_rule.globs = ["src/**/*.py", "tests/**/*.py"]
         install_rules_to_target("copilot", [sample_rule], project_dir)
@@ -193,7 +193,7 @@ class TestInstallRulesToTarget:
         assert 'applyTo: "src/**/*.py,tests/**/*.py"' in text, f"applyTo wrong:\n{text}"
 
     def test_install_rules_to_target_copilot_without_globs_applies_to_everything(
-        self, project_dir: Path, sample_rule: CatalogItem
+        self, project_dir: Path, sample_rule: Rule
     ) -> None:
         sample_rule.globs = []
         install_rules_to_target("copilot", [sample_rule], project_dir)

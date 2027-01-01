@@ -1,12 +1,25 @@
 # https://pre-commit.com
 # https://github.com/pre-commit
-# To install pre-commit: `uv run pre-commit install --hook-type pre-push`
+# To install pre-commit: `uv run pre-commit install` (installs all hook types from default_install_hook_types)
 # pre-commit run --all-files
 # uv run pre-commit run --all-files
 
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
 default_stages: [pre-commit, pre-push]
 
 repos: # Black → isort → Ruff (fix=false) → Pylint
+  # ### conventional commits (commit message validation) ###
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        name: Conventional Commits (commit message)
+        stages: [ commit-msg ]
+        args: [
+          "feat", "fix", "refactor", "test", "chore", "docs",
+          "perf", "ci", "build", "style", "revert",
+        ]
+
   # ### pre-commit-hooks ###
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.5.0
@@ -15,7 +28,7 @@ repos: # Black → isort → Ruff (fix=false) → Pylint
       - id: end-of-file-fixer           # Ensures a file ends with a newline
       - id: check-merge-conflict        # Checks for merge conflict markers
       - id: check-added-large-files     # Prevents committing large files
-        args: [ "--maxkb=250" ]         # Adjust size limit as needed
+        args: [ "--maxkb=500" ]         # Adjust size limit as needed
       - id: check-yaml                  # Validates YAML syntax
       - id: check-json                  # Validates JSON syntax
       - id: check-toml                  # Validates TOML files
@@ -32,6 +45,13 @@ repos: # Black → isort → Ruff (fix=false) → Pylint
         types: [ python ]               # Only run on Python files
       - id: detect-private-key          # Detects private keys in files
       - id: mixed-line-ending           # Detects mixed line endings
+      - id: no-commit-to-branch         # Blocks commits to main/master and to badly named branches
+        name: Branch name validation
+        args: [
+          "--branch", "main",
+          "--branch", "master",
+          "--pattern", "^(?!(feat|feature|fix|chore|docs|refactor|test|ci|hotfix|release)/[a-z0-9._-]+$).*",
+        ]
 
       # - id: requirements-txt-fixer    # Sorts and removes duplicates in requirements.txt files
       # - id: double-quote-string-fixer # Converts single quotes to double quotes in strings
@@ -81,3 +101,12 @@ repos: # Black → isort → Ruff (fix=false) → Pylint
           - "--enable-all-extensions"
         files: ^tests/
         additional_dependencies: [ "pylint-django", "pylint-flask" ]
+
+  # ### pyrefly ###
+  - repo: local
+    hooks:
+      - id: pyrefly
+        name: pyrefly
+        entry: uv run pyrefly check
+        language: system
+        pass_filenames: false

@@ -7,7 +7,6 @@ agent — kept apart from the simpler questions in the install flow's prompts.
 from __future__ import annotations
 
 import shutil
-from typing import Any, Literal
 
 from InquirerPy import inquirer
 from InquirerPy.base.control import Choice
@@ -57,7 +56,7 @@ def _has_kind(items: list[CatalogItem], cfg: KindConfig) -> bool:
     return any(item.config == cfg for item in items)
 
 
-def _kind_column(items: list[CatalogItem], cfg: KindConfig) -> tuple[int | Literal[0], Any]:
+def _kind_column(items: list[CatalogItem], cfg: KindConfig) -> tuple[int, str, str]:
     count = sum(1 for item in items if item.config == cfg)
     return count, *_NOUNS[cfg]
 

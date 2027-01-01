@@ -1,0 +1,17 @@
+# https://pyrefly.org/en/docs/configuration/
+# Run: `task pyrefly` or `uv run pyrefly check`
+
+preset = "default"                      # off | basic | legacy | default | strict | all
+python-version = "3.12"                 # Matches requires-python in pyproject.toml
+
+project-includes = [                    # Check every Python file and notebook in the repo
+    "**/*.py*",
+    "**/*.ipynb",
+]
+project-excludes = [
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/*.egg-info/**",
+    "**/migrations/**",
+]
+search-path = ["."]                     # Resolve `scripts.*` imports from repo root

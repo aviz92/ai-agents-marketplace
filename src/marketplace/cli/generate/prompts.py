@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from InquirerPy import inquirer
@@ -83,7 +84,7 @@ def _prompt_targets(detected: set[str]) -> list[str]:
 
 
 def _prompt_agent_targets(
-    target_map: dict[str, RuleTargetInfo | CommandTargetInfo | SubagentTargetInfo],
+    target_map: Mapping[str, RuleTargetInfo | CommandTargetInfo | SubagentTargetInfo],
     message: str,
     detected: set[str],
 ) -> list[str]:
