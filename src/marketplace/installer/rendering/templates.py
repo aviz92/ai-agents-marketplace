@@ -11,8 +11,8 @@ from marketplace.consts.render import TEMPLATES_DIR_NAME
 from marketplace.utils import get_marketplace_root
 
 
-def _toml_string(value: str) -> str:
-    """Return the value as a single-line TOML basic string."""
+def _quoted(value: str) -> str:
+    """Return the value as an escaped double-quoted string, valid in both YAML and TOML."""
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -32,7 +32,7 @@ def _get_template_env() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    env.filters.update(toml_string=_toml_string, toml_multiline=_toml_multiline)
+    env.filters.update(quoted=_quoted, toml_multiline=_toml_multiline)
     return env
 
 

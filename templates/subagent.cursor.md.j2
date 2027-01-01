@@ -1,6 +1,6 @@
 ---
 name: {{ item.id }}
-description: "{{ item.description }}"
+description: {{ item.description | quoted }}
 model: {{ model }}
 version: {{ item.version }}
 {% if item.origin %}origin: {{ item.origin }}

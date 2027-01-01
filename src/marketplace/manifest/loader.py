@@ -59,8 +59,18 @@ def _validate_per_agent(per_agent: dict[str, dict[str, list[str]]]) -> None:
             )
 
 
+def _describe_yaml_error(error: yaml.YAMLError) -> str:
+    """Summarize a YAML error in one line, with its line number when PyYAML provides one."""
+    if isinstance(error, yaml.MarkedYAMLError) and error.problem_mark:
+        return f"line {error.problem_mark.line + 1}: {error.problem}"
+    return str(error)
+
+
 def _read_manifest_data(path: Path) -> dict:
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as error:
+        raise ManifestError(f"YAML syntax error, {_describe_yaml_error(error)}") from error
     if not isinstance(data, dict):
         raise ManifestError(f"{MANIFEST_NAME} must contain a YAML mapping")
     return data

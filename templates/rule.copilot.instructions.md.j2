@@ -1,5 +1,5 @@
 ---
-applyTo: "{{ item.globs | join(',') if item.globs else '**' }}"
+applyTo: {{ (item.globs | join(',') if item.globs else '**') | quoted }}
 version: {{ item.version }}
 {% if item.origin %}origin: {{ item.origin }}
 {% endif %}
