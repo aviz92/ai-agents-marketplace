@@ -275,7 +275,7 @@ version: 1.0.0
 Instructions the slash command runs...
 ```
 
-Installed as `.claude/commands/<id>.md`, `.cursor/commands/<id>.md`, `.gemini/commands/<id>.md`, and `.github/prompts/<id>.prompt.md` (Copilot). No Codex CLI target.
+Installed as `.claude/commands/<id>.md`, `.cursor/commands/<id>.md`, `.gemini/commands/<id>.toml`, and `.github/prompts/<id>.prompt.md` (Copilot). No Codex CLI target.
 
 **Sub-Agent**
 
@@ -370,7 +370,7 @@ validates the last-pushed commit, not your working tree.
 | Command | `.claude/commands/` | `<id>.md` | Claude Code |
 | Command | `.cursor/commands/` | `<id>.md` | Cursor |
 | Command | `.github/prompts/` | `<id>.prompt.md` | GitHub Copilot |
-| Command | `.gemini/commands/` | `<id>.md` | Gemini CLI |
+| Command | `.gemini/commands/` | `<id>.toml` | Gemini CLI |
 | Sub-Agent | `.claude/agents/` | `<id>.md` | Claude Code |
 | Sub-Agent | `.cursor/agents/` | `<id>.md` | Cursor |
 | Sub-Agent | `.github/agents/` | `<id>.agent.md` | GitHub Copilot |

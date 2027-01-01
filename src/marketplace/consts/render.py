@@ -15,13 +15,13 @@ RULE_TEMPLATE_FMT = "rule.{agent}.{extension}.j2"
 RULE_REFERENCE_NOTE_FMT = "Project rules live in `{rules_dir}/` — read and follow every file there."
 
 COMMANDS_DIR_FMT = ".{agent}/commands"
-COMMAND_FILENAME_FMT = "{id}.md"
-COMMAND_TEMPLATE_FMT = "command.{agent}.md.j2"
+COMMAND_FILENAME_FMT = "{{id}}.{extension}"
+COMMAND_TEMPLATE_FMT = "command.{agent}.{extension}.j2"
 
 SUBAGENTS_DIR_FMT = ".{agent}/agents"
 SUBAGENT_FILENAME_FMT = "{{id}}.{extension}"
 COPILOT_SUBAGENT_FILENAME_FMT = "{id}.agent.md"
 SUBAGENT_TEMPLATE_FMT = "subagent.{agent}.{extension}.j2"
 
-# TOML output carries the version in a comment, everything else in YAML frontmatter.
+# Formats that reject or do not document a `version` field carry it in a comment instead.
 VERSION_RE = re.compile(r"^(?:# )?version:\s*(\S+)", re.MULTILINE)

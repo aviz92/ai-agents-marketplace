@@ -171,7 +171,7 @@ class TestInstallRulesToTarget:
     ) -> None:
         install_rules_to_target("cursor", [sample_rule], project_dir)
         text = (project_dir / ".cursor/rules/sample-rule.mdc").read_text()
-        assert 'globs: ["src/**/*.py"]' in text, f"globs missing:\n{text}"
+        assert "globs: src/**/*.py\n" in text, f"globs missing:\n{text}"
         assert "alwaysApply: true" in text, f"alwaysApply missing:\n{text}"
 
     def test_install_rules_to_target_cursor_without_globs_omits_globs_line(
@@ -221,7 +221,7 @@ class TestInstallSubagentToTarget:
         "claude": "haiku",
         "cursor": "claude-haiku-4.5",
         "copilot": "o4-mini",
-        "gemini": "gemini-3-flash-lite",
+        "gemini": "flash-lite",
         "codex": "gpt-5.1-codex-mini",
     }
 

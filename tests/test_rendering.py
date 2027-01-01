@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
+from marketplace.cli import get_status_and_versions
 from marketplace.installer import (
     command_targets,
     install_to_target,
@@ -34,7 +35,7 @@ _FIELDS: dict[str, Any] = {
 _ITEMS: dict[str, CatalogItem] = {
     "skill": Skill(**_FIELDS),
     "plugin": Plugin(**_FIELDS),
-    "rule": Rule(**_FIELDS, globs=["src/**/*.py", "tests/**"]),
+    "rule": Rule(**_FIELDS, globs=["**/*.py", "tests/**"]),
     "command": Command(**_FIELDS),
     "subagent": Subagent(**_FIELDS, model_strength="weak", tools="Read, Grep"),
 }
@@ -64,23 +65,25 @@ _EXPECTED: dict[tuple[str, str], Expected] = {
     ("plugin", "agents"): Expected(".agents/skills/demo/PLUGIN.md", _NAMED),
     ("rule", "claude"): Expected(
         ".claude/rules/demo.md",
-        {**_COMMON, "paths": ["src/**/*.py", "tests/**"]},
+        {**_COMMON, "paths": ["**/*.py", "tests/**"]},
     ),
     ("rule", "cursor"): Expected(
         ".cursor/rules/demo.mdc",
-        {**_COMMON, "globs": ["src/**/*.py", "tests/**"], "alwaysApply": False},
+        {**_COMMON, "globs": "**/*.py, tests/**", "alwaysApply": False},
     ),
     ("rule", "copilot"): Expected(
         ".github/instructions/demo.instructions.md",
-        {"applyTo": "src/**/*.py,tests/**", "version": "1.2.3", "origin": _ORIGIN},
+        {"applyTo": "**/*.py,tests/**", "version": "1.2.3", "origin": _ORIGIN},
     ),
     ("rule", "codex"): Expected(".codex/rules/demo.md", _COMMON),
     ("rule", "gemini"): Expected(".gemini/rules/demo.md", _COMMON),
     ("command", "claude"): Expected(".claude/commands/demo.md", _COMMON),
     ("command", "cursor"): Expected(".cursor/commands/demo.md", _COMMON),
-    ("command", "gemini"): Expected(".gemini/commands/demo.md", _COMMON),
+    ("command", "gemini"): Expected(
+        ".gemini/commands/demo.toml", {"description": _FIELDS["description"]}
+    ),
     ("command", "copilot"): Expected(
-        ".github/prompts/demo.prompt.md", {**_COMMON, "mode": "agent"}
+        ".github/prompts/demo.prompt.md", {**_COMMON, "agent": "agent"}
     ),
     ("subagent", "claude"): Expected(
         ".claude/agents/demo.md",
@@ -89,8 +92,10 @@ _EXPECTED: dict[tuple[str, str], Expected] = {
     ("subagent", "cursor"): Expected(
         ".cursor/agents/demo.md", {**_NAMED, "model": "claude-haiku-4.5"}
     ),
+    # Gemini CLI rejects a sub-agent that has any field outside its schema, such as `version`.
     ("subagent", "gemini"): Expected(
-        ".gemini/agents/demo.md", {**_NAMED, "model": "gemini-3-flash-lite"}
+        ".gemini/agents/demo.md",
+        {"name": "demo", "description": _FIELDS["description"], "model": "flash-lite"},
     ),
     ("subagent", "copilot"): Expected(
         ".github/agents/demo.agent.md", {**_NAMED, "model": "o4-mini"}
@@ -112,10 +117,19 @@ def _parse(path: Path) -> tuple[dict[str, Any], str]:
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".toml":
         data = tomllib.loads(text)
-        return data, data.pop("developer_instructions")
+        return data, data.pop("prompt" if "prompt" in data else "developer_instructions")
     opening, frontmatter, body = text.split("---\n", 2)
     assert opening == "", f"{path}: must start with frontmatter, got {opening!r}"
-    return yaml.safe_load(frontmatter), body
+    if path.suffix != ".mdc":
+        return yaml.safe_load(frontmatter), body
+    # Cursor documents globs as bare comma-separated text, which is not YAML when it starts with *.
+    lines = frontmatter.splitlines()
+    rest = "\n".join(line for line in lines if not line.startswith("globs:"))
+    metadata = yaml.safe_load(rest)
+    for line in lines:
+        if line.startswith("globs:"):
+            metadata["globs"] = line.removeprefix("globs: ")
+    return metadata, body
 
 
 def _render(project_dir: Path, kind: str, target_id: str, item: CatalogItem) -> Path:
@@ -180,6 +194,17 @@ class TestRenderedOutput:
         if "description" in expected:
             expected["description"] = description
         assert metadata == expected, f"{kind}/{target_id}: wrong metadata {metadata}"
+
+
+class TestInstalledVersionDetection:
+    @pytest.mark.parametrize(("kind", "target_id"), _PAIRS)
+    def test_installed_version_is_detected_in_every_format(
+        self, project_dir: Path, kind: str, target_id: str
+    ) -> None:
+        """Without this, `generate` would show an installed artifact as not installed."""
+        _render(project_dir, kind, target_id, _ITEMS[kind])
+        _, versions = get_status_and_versions(_ITEMS[kind], project_dir)
+        assert versions == {"1.2.3"}, f"{kind}/{target_id}: detected {versions}"
 
 
 class TestRealCatalogRendering:
