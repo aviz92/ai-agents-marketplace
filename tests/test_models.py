@@ -21,7 +21,7 @@ class TestResolveModel:
             ("cursor", ModelStrength.STRONG, "claude-opus-4.5"),
             ("copilot", ModelStrength.REGULAR, "gpt-4.1"),
             ("gemini", ModelStrength.WEAK, "flash-lite"),
-            ("codex", ModelStrength.STRONG, "gpt-5.1-codex-max"),
+            ("codex", ModelStrength.STRONG, "gpt-6.3-astra"),
         ],
         ids=[
             "claude-strong",

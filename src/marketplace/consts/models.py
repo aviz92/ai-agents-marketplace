@@ -44,9 +44,9 @@ AGENT_MODEL_STRENGTHS: dict[str, dict[ModelStrength, str]] = {
         ModelStrength.WEAK: "flash-lite",
     },
     AGENT_CODEX: {
-        ModelStrength.STRONG: "gpt-5.1-codex-max",
-        ModelStrength.REGULAR: "gpt-5.1-codex",
-        ModelStrength.WEAK: "gpt-5.1-codex-mini",
+        ModelStrength.STRONG: "gpt-6.3-astra",
+        ModelStrength.REGULAR: "gpt-6.2-sol",
+        ModelStrength.WEAK: "gpt-6-luna",
     },
 }
 

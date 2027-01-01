@@ -222,7 +222,7 @@ class TestInstallSubagentToTarget:
         "cursor": "claude-haiku-4.5",
         "copilot": "o4-mini",
         "gemini": "flash-lite",
-        "codex": "gpt-5.1-codex-mini",
+        "codex": "gpt-6-luna",
     }
 
     @pytest.mark.parametrize("target_id", sorted(set(SUBAGENT_TARGETS) - {"codex"}))

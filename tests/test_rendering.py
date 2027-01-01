@@ -105,7 +105,7 @@ _EXPECTED: dict[tuple[str, str], Expected] = {
         {
             "name": "demo",
             "description": _FIELDS["description"],
-            "model": "gpt-5.1-codex-mini",
+            "model": "gpt-6-luna",
         },
     ),
 }
