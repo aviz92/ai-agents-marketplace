@@ -7,6 +7,7 @@ reports every issue it finds instead, for use by the `validate` CLI command.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -21,6 +22,8 @@ from marketplace.kind_catalog.registry import all_kinds
 Severity = Literal["error", "warning"]
 
 ORIGIN_URL_PREFIXES = ("https://", "http://")
+# A body opening with `---` and a `key:` line; a lone `---` is just a Markdown divider.
+_FRONTMATTER_RE = re.compile(r"\A---[ \t]*\n[\w-]+[ \t]*:")
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,29 @@ def _check_field_warnings(metadata: dict, cfg: KindConfig, item_dir: Path) -> li
     return warnings
 
 
+def _check_unknown_fields(metadata: dict, cfg: KindConfig, item_dir: Path) -> list[ValidationIssue]:
+    known = KIND_CLASSES[cfg.kind_name].metadata_fields
+    return [
+        _issue(cfg, item_dir, "warning", f"unknown field '{field}' — it is ignored")
+        for field in metadata
+        if field not in known
+    ]
+
+
+def _check_body(content: str, cfg: KindConfig, item_dir: Path) -> list[ValidationIssue]:
+    if not _FRONTMATTER_RE.match(content):
+        return []
+    return [
+        _issue(
+            cfg,
+            item_dir,
+            "warning",
+            f"{cfg.body_filename} starts with its own frontmatter — agents read only the one"
+            f" generated from {METADATA_FILE}, so move its fields there",
+        )
+    ]
+
+
 def _validate_item(item_dir: Path, cfg: KindConfig) -> list[ValidationIssue]:
     metadata, metadata_issue = _read_metadata(item_dir, cfg)
     if metadata_issue is not None:
@@ -133,23 +159,34 @@ def _validate_item(item_dir: Path, cfg: KindConfig) -> list[ValidationIssue]:
     except (ValueError, TypeError) as exc:
         return [_issue(cfg, item_dir, "error", str(exc))]
 
-    return _check_field_warnings(metadata, cfg, item_dir)
+    return [
+        *_check_field_warnings(metadata, cfg, item_dir),
+        *_check_unknown_fields(metadata, cfg, item_dir),
+        *_check_body(content, cfg, item_dir),
+    ]
 
 
-def _validate_kind(root: Path, cfg: KindConfig) -> list[ValidationIssue]:
-    kind_dir = root / cfg.dir_name
-    if not kind_dir.is_dir():
-        return []
-    issues: list[ValidationIssue] = []
-    for item_dir in sorted(kind_dir.iterdir()):
-        if item_dir.is_dir():
-            issues.extend(_validate_item(item_dir, cfg))
-    return issues
+def _authored_items(root: Path) -> list[tuple[Path, KindConfig]]:
+    """Every item directory under `root`, including broken ones, with its kind."""
+    return [
+        (item_dir, cfg)
+        for cfg in all_kinds()
+        if (root / cfg.dir_name).is_dir()
+        for item_dir in sorted((root / cfg.dir_name).iterdir())
+        if item_dir.is_dir()
+    ]
 
 
 def validate_catalog(root: Path) -> list[ValidationIssue]:
     """Check every authored artifact under `root`, surfacing issues the loader would skip."""
-    issues: list[ValidationIssue] = []
-    for cfg in all_kinds():
-        issues.extend(_validate_kind(root, cfg))
-    return issues
+    if not (authored := _authored_items(root)):
+        return [
+            ValidationIssue(
+                kind="catalog",
+                item_id=root.name,
+                path=root,
+                severity="error",
+                message="no artifacts found",
+            )
+        ]
+    return [issue for item_dir, cfg in authored for issue in _validate_item(item_dir, cfg)]

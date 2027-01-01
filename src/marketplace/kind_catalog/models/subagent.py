@@ -6,7 +6,7 @@ from typing import Any, ClassVar, Self
 
 from marketplace.consts.models import ModelStrength
 from marketplace.kind_catalog.kinds import SUBAGENT as SUBAGENT_KIND
-from marketplace.kind_catalog.models.base import CatalogItem, Kind
+from marketplace.kind_catalog.models.base import COMMON_METADATA_FIELDS, CatalogItem, Kind
 
 _DEFAULT_MODEL_STRENGTH = ModelStrength.REGULAR.value
 
@@ -14,6 +14,7 @@ _DEFAULT_MODEL_STRENGTH = ModelStrength.REGULAR.value
 @dataclass
 class Subagent(CatalogItem):
     kind: ClassVar[Kind] = SUBAGENT_KIND.kind_name
+    metadata_fields: ClassVar[frozenset[str]] = COMMON_METADATA_FIELDS | {"model_strength", "tools"}
     model_strength: str = _DEFAULT_MODEL_STRENGTH
     tools: str = ""
 
