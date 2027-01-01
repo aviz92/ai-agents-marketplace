@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Any, ClassVar, Self
 
 from marketplace.kind_catalog.kinds import EXTERNAL_PLUGIN as EXTERNAL_PLUGIN_KIND
-from marketplace.kind_catalog.models.base import CatalogItem, Kind
+from marketplace.kind_catalog.models.base import COMMON_METADATA_FIELDS, CatalogItem, Kind
 
 
 @dataclass
 class ExternalPlugin(CatalogItem):
     kind: ClassVar[Kind] = EXTERNAL_PLUGIN_KIND.kind_name
+    metadata_fields: ClassVar[frozenset[str]] = COMMON_METADATA_FIELDS | {"source", "install"}
     source: str = ""
     install: str = ""
 

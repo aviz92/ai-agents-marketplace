@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Any, ClassVar, Self
 
 from marketplace.kind_catalog.kinds import RULE as RULE_KIND
-from marketplace.kind_catalog.models.base import CatalogItem, Kind
+from marketplace.kind_catalog.models.base import COMMON_METADATA_FIELDS, CatalogItem, Kind
 
 
 @dataclass
 class Rule(CatalogItem):
     kind: ClassVar[Kind] = RULE_KIND.kind_name
+    metadata_fields: ClassVar[frozenset[str]] = COMMON_METADATA_FIELDS | {"globs", "alwaysApply"}
     globs: list[str] = field(default_factory=list)
     always_apply: bool = False
 

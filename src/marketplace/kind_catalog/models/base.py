@@ -9,6 +9,8 @@ from marketplace.consts.authoring import DEFAULT_AUTHOR, DEFAULT_VERSION
 from marketplace.kind_catalog.kinds import Kind, KindConfig
 from marketplace.kind_catalog.registry import get_kind
 
+COMMON_METADATA_FIELDS = frozenset({"name", "description", "tags", "author", "version", "origin"})
+
 
 @dataclass
 class CatalogItem(ABC):
@@ -23,6 +25,8 @@ class CatalogItem(ABC):
     path: Path | None = None
 
     kind: ClassVar[Kind]
+    # Every metadata.yaml field from_metadata() reads; `validate` flags anything else.
+    metadata_fields: ClassVar[frozenset[str]] = COMMON_METADATA_FIELDS
 
     @property
     def config(self) -> KindConfig:

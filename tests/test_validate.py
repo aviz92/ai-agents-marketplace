@@ -10,6 +10,10 @@ import marketplace.cli.validate as cli_validate
 from marketplace.kind_catalog.validate import validate_catalog
 from marketplace.utils import get_marketplace_root
 
+_COMPLETE_METADATA = (
+    "name: X\ndescription: d\nauthor: a\nversion: 1.0.0\norigin: https://example.com/org/repo\n"
+)
+
 
 def _write_item(root: Path, kind_dir: str, item_id: str, metadata: str, body_file: str) -> None:
     item_dir = root / kind_dir / item_id
@@ -19,9 +23,6 @@ def _write_item(root: Path, kind_dir: str, item_id: str, metadata: str, body_fil
 
 
 class TestValidateCatalog:
-    def test_validate_catalog_empty_root_returns_no_issues(self, tmp_path: Path) -> None:
-        assert not validate_catalog(tmp_path), "Empty root must produce no issues"
-
     def test_validate_catalog_real_repo_has_no_errors(self) -> None:
         issues = validate_catalog(get_marketplace_root())
         errors = [issue for issue in issues if issue.severity == "error"]
@@ -261,12 +262,74 @@ class TestValidateCatalogUnusableFiles:
         ], f"Wrong issues: {issues}"
 
 
+class TestValidateCatalogIgnoredContent:
+    """Content the CLI would silently drop must be reported."""
+
+    @pytest.mark.parametrize("with_kind_dirs", [False, True], ids=["no_dirs", "empty_kind_dirs"])
+    def test_validate_catalog_without_artifacts_reports_error(
+        self, tmp_path: Path, with_kind_dirs: bool
+    ) -> None:
+        if with_kind_dirs:
+            (tmp_path / "skills").mkdir()
+            (tmp_path / "skills" / ".gitkeep").touch()
+        issues = validate_catalog(tmp_path)
+        assert [(i.severity, i.message) for i in issues] == [
+            ("error", "no artifacts found")
+        ], f"Wrong issues: {issues}"
+
+    @pytest.mark.parametrize(
+        ("kind_dir", "extra", "unknown"),
+        [
+            ("subagents", "model: opus\ntools: Read\n", ["model"]),
+            ("skills", "tools: Read\nglobs: [a]\n", ["tools", "globs"]),
+            ("rules", "globs: [a]\nalwaysaply: true\n", ["alwaysaply"]),
+            ("commands", "", []),
+        ],
+        ids=["subagent_model", "skill_foreign_fields", "rule_typo", "only_known_fields"],
+    )
+    def test_validate_catalog_unknown_fields_report_warnings(
+        self, tmp_path: Path, kind_dir: str, extra: str, unknown: list[str]
+    ) -> None:
+        _write_item(tmp_path, kind_dir, "x", _COMPLETE_METADATA + extra, f"{kind_dir[:-1]}.md")
+        issues = validate_catalog(tmp_path)
+        assert [(i.severity, i.message) for i in issues] == [
+            ("warning", f"unknown field '{field}' — it is ignored") for field in unknown
+        ], f"Wrong issues: {issues}"
+
+    @pytest.mark.parametrize(
+        ("body", "flagged"),
+        [
+            ("---\nname: x\ntools: Read\n---\n\n# Body\n", True),
+            ("\n---\nname: x\n---\n# Body\n", True),
+            ("---\n\n# Starts with a divider\n", False),
+            ("# Body\n\n---\nname: shown in an example\n---\n", False),
+        ],
+        ids=["frontmatter", "after_blank_line", "divider", "later_in_body"],
+    )
+    def test_validate_catalog_body_frontmatter_reports_warning(
+        self, tmp_path: Path, body: str, flagged: bool
+    ) -> None:
+        _write_item(tmp_path, "subagents", "x", _COMPLETE_METADATA, "subagent.md")
+        (tmp_path / "subagents/x/subagent.md").write_text(body, encoding="utf-8")
+        issues = validate_catalog(tmp_path)
+        found = [i.severity for i in issues if "its own frontmatter" in i.message]
+        assert found == (["warning"] if flagged else []), f"Wrong issues: {issues}"
+        assert len(issues) == len(found), f"Unexpected extra issues: {issues}"
+
+
 class TestRunValidate:
     def test_run_validate_clean_catalog_returns_zero(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        _write_item(tmp_path, "skills", "x", _COMPLETE_METADATA, "skill.md")
         monkeypatch.setattr(cli_validate, "get_marketplace_root", lambda: tmp_path)
         assert cli_validate.run_validate(Console(quiet=True)) == 0, "Clean catalog must exit 0"
+
+    def test_run_validate_empty_catalog_returns_one(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(cli_validate, "get_marketplace_root", lambda: tmp_path)
+        assert cli_validate.run_validate(Console(quiet=True)) == 1, "Empty catalog must exit 1"
 
     def test_run_validate_warning_only_returns_zero(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

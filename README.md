@@ -14,7 +14,8 @@ via their own install script.
   `model_strength` (`strong`/`regular`/`weak`) that's resolved to the right concrete model
   name per agent (e.g. Claude → `opus`/`sonnet`/`haiku`, Cursor → `claude-opus-4.5`/...).
 - **External plugins** are third-party artifacts with their own install command — the CLI
-  just tracks and (with confirmation) runs it.
+  just tracks and runs it. `sync` asks before running each one; `sync --all` runs them without
+  asking.
 
 
 ## 🎬 Demo
@@ -346,8 +347,10 @@ uvx --from git+https://github.com/<your-username>/ai-agents-marketplace agents-m
 uvx --from git+https://github.com/<your-username>/ai-agents-marketplace agents-marketplace validate
 ```
 
-`validate` checks every authored artifact in the catalog (missing `metadata.yaml`, missing body
-file, malformed fields) and exits non-zero on any error — no installs. Run it against your local
+`validate` checks every authored artifact in the catalog — no installs. Errors (an empty catalog,
+missing `metadata.yaml`, missing body file, malformed fields) exit non-zero. Warnings (missing
+recommended fields, `metadata.yaml` fields the CLI does not know and therefore ignores, a body file
+that starts with its own frontmatter) are only reported. Run it against your local
 edits with `uv run agents-marketplace validate` (or `uvx --from /path/to/ai-agents-marketplace
 agents-marketplace validate`) before pushing new or edited artifacts — the `git+https://...` form
 validates the last-pushed commit, not your working tree.

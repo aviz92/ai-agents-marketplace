@@ -1,11 +1,13 @@
 """Tests for marketplace.catalog — loading authored artifacts from disk."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from marketplace.kind_catalog.loader import load_catalog
 from marketplace.kind_catalog.models import (
+    KIND_CLASSES,
     CatalogItem,
     Command,
     ExternalPlugin,
@@ -159,6 +161,30 @@ class TestLoadCatalog:
         _write_item(fake_root, "skills", "bad", "- a\n- b\n", "skill.md")
         ids = [item.id for item in load_catalog()]
         assert ids == ["good"], f"Only the broken item must be skipped, got {ids}"
+
+
+class _RecordingMetadata(dict[str, Any]):
+    """Remembers every field that is looked up."""
+
+    def __init__(self, values: dict[str, Any]) -> None:
+        super().__init__(values)
+        self.read: set[str] = set()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        self.read.add(key)
+        return super().get(key, default)
+
+
+class TestMetadataFields:
+    @pytest.mark.parametrize("cls", KIND_CLASSES.values())
+    def test_metadata_fields_match_what_from_metadata_reads(self, cls: type[CatalogItem]) -> None:
+        """Guards `validate`: a field that is read but undeclared would be reported as unknown."""
+        metadata = _RecordingMetadata({"source": "https://example.com", "install": "run"})
+        cls.from_metadata("x", metadata, "", Path())
+        assert metadata.read == cls.metadata_fields, (
+            f"{cls.__name__}: declared and read fields differ: "
+            f"{metadata.read ^ cls.metadata_fields}"
+        )
 
 
 class TestKindRegistry:
