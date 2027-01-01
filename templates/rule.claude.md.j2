@@ -2,6 +2,7 @@
 description: "{{ item.description }}"
 version: {{ item.version }}
 {% if item.origin %}origin: {{ item.origin }}
+{% endif %}{% if item.globs and not item.always_apply %}paths: {{ item.globs | tojson }}
 {% endif %}
 ---
 

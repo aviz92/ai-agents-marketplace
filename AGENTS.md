@@ -41,8 +41,8 @@ I maintain an open-source Python ecosystem under `github.com/aviz92/`. **Before 
 - Always use parameterized queries
 
 ## Git
-- Conventional Commits (feat:, fix:, refactor:, test:, chore:, docs:)
-- Branches: feature/, fix/, chore/ prefixes
+- Conventional Commits (feat:, fix:, refactor:, test:, docs:, ci:, chore:)
+- Branches: `<type>/<short-description>`, using the same types as commits
 - Pre-commit must pass before committing
 
 ## Code Quality Rules
