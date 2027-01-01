@@ -34,6 +34,7 @@ class TestLoadCatalog:
         items = load_catalog()
         assert len(items) == 1, f"Expected exactly one item, got {len(items)}"
         item = items[0]
+        assert isinstance(item, Rule), f"Expected a Rule, got {type(item).__name__}"
         assert item.id == "my-rule", f"Wrong id: {item.id}"
         assert item.name == "My Rule", f"Wrong name: {item.name}"
         assert item.kind == "rule", f"Wrong kind: {item.kind}"

@@ -31,14 +31,18 @@ dependencies = [
     "rich>=13.9.0",
     "pyyaml>=6.0",
     "jinja2>=3.1.0",
+    "python-base-toolkit>=1.3.0",
     "python-base-command>=0.1.8",
+
 ]
 
 [dependency-groups]
 dev = [
     "pre-commit>=4.0.0",
+    "pyrefly>=1.5.3",
     "pytest>=8.0.0",
     "ruff>=0.9.0",
+    "types-pyyaml>=6.0",
 ]
 
 [project.urls]

@@ -1,0 +1,6 @@
+name: Git Conventions
+description: Git conventions — use when writing commit messages, naming branches, writing or reviewing PRs, or running and debugging pre-commit hooks
+tags: [git, workflow]
+author: aviz92
+version: 1.0.0
+origin: https://github.com/aviz92/ai-agents-marketplace

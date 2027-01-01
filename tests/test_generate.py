@@ -61,10 +61,6 @@ class TestPromptManifestFilename:
         ), "Surrounding whitespace must be stripped before use"
 
 
-def _quiet_console() -> Console:
-    return Console(file=io.StringIO(), force_terminal=False)
-
-
 class TestRunGeneratePathTraversal:
     def test_run_generate_path_traversal_filename_reports_error_without_writing(
         self, monkeypatch: pytest.MonkeyPatch, sample_skill: CatalogItem, project_dir: Path
@@ -81,12 +77,13 @@ class TestRunGeneratePathTraversal:
         )
         monkeypatch.setattr(flow.prompts, "prompt_manifest_filename", lambda: "../escaped.yaml")
 
-        console = _quiet_console()
+        output = io.StringIO()
+        console = Console(file=output, force_terminal=False)
         flow.run_generate(console, project_dir)
 
         assert (
-            "Invalid" in console.file.getvalue()
-        ), f"Expected an invalid-filename message, got: {console.file.getvalue()!r}"
+            "Invalid" in output.getvalue()
+        ), f"Expected an invalid-filename message, got: {output.getvalue()!r}"
         assert not (
             project_dir.parent / "escaped.yaml"
         ).exists(), "Nothing must be written outside project_dir"
