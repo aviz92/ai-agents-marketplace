@@ -293,7 +293,7 @@ model_strength: strong   # strong | regular | weak — resolved to a concrete mo
 System prompt for the sub-agent...
 ```
 
-Installed as `.claude/agents/<id>.md`, `.cursor/agents/<id>.md`, `.gemini/agents/<id>.md`, `.codex/agents/<id>.md`, and `.github/agents/<id>.agent.md` (Copilot). `model_strength` is resolved to each agent's actual model name at render time (e.g. `strong` → Claude `opus`, Cursor `claude-opus-4.5`, Copilot `gpt-5`).
+Installed as `.claude/agents/<id>.md`, `.cursor/agents/<id>.md`, `.gemini/agents/<id>.md`, `.codex/agents/<id>.toml`, and `.github/agents/<id>.agent.md` (Copilot). `model_strength` is resolved to each agent's actual model name at render time (e.g. `strong` → Claude `opus`, Cursor `claude-opus-4.5`, Copilot `gpt-5`).
 
 **External Plugin**
 
@@ -371,6 +371,6 @@ validates the last-pushed commit, not your working tree.
 | Sub-Agent | `.claude/agents/` | `<id>.md` | Claude Code |
 | Sub-Agent | `.cursor/agents/` | `<id>.md` | Cursor |
 | Sub-Agent | `.github/agents/` | `<id>.agent.md` | GitHub Copilot |
-| Sub-Agent | `.codex/agents/` | `<id>.md` | Codex CLI |
+| Sub-Agent | `.codex/agents/` | `<id>.toml` | Codex CLI |
 | Sub-Agent | `.gemini/agents/` | `<id>.md` | Gemini CLI |
 | External Plugin | *(third-party, per plugin)* | *(defined by `install`)* | Any (self-installed) |

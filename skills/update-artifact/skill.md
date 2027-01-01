@@ -34,7 +34,8 @@ Sub-agents: the installed `model` field is derived from `model_strength`; never 
       `plugins/<id>/` exists upstream is the kind. Both or neither exist -> ask the user.
 
 ### 2. Resolve the target repo
-- [ ] Read `origin` and `version` from the installed file's frontmatter.
+- [ ] Read `origin` and `version` from the installed file's frontmatter
+      (Codex sub-agents, `.toml`: from the `# origin:` and `# version:` comments).
 - [ ] No `origin` -> stop and tell the user the artifact has no recorded origin. Do not guess a repo.
 - [ ] `origin` is not a full `https://` URL (e.g. `org/repo`) -> stop and ask the user for the full URL.
 - [ ] Parse the URL into `host` and `repo_path` (`org/repo`, or `group/sub/repo` on GitLab).
@@ -52,7 +53,8 @@ Sub-agents: the installed `model` field is derived from `model_strength`; never 
 
 ### 4. Reverse-render and diff
 - [ ] Strip the installed file's frontmatter (the leading `---` ... `---` block and the blank line after it).
-      What remains is the new body.
+      What remains is the new body. Codex sub-agents (`.toml`): parse the file as TOML; the body is
+      the value of `developer_instructions`.
 - [ ] Compare it with the upstream body. No difference -> stop: nothing to publish.
 - [ ] Skills and plugins only: also diff every other file under the installed directory against upstream
       `<kind dir>/<id>/assets/`; include changed or new files in the commit
