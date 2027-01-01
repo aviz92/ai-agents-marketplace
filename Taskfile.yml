@@ -34,6 +34,11 @@ tasks:
     cmds:
       - "{{.UV_BIN}} run pytest tests/ -v"
 
+  test-package:
+    desc: Build the wheel, install it into a clean environment, and test the result.
+    cmds:
+      - "{{.UV_BIN}} run pytest -m package -v"
+
   lint:
     desc: Run ruff and pylint linters.
     cmds:

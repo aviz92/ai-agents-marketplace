@@ -36,3 +36,19 @@ jobs:
       - name: Run pytest
         id: run-pytest
         run: uv run pytest tests -v -s
+
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Build the package, install it, and run it
+        run: uv run pytest -m package -v
