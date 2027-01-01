@@ -1,0 +1,6 @@
+name: Python Code Review
+description: Review Python code for correctness, quality, and workspace conventions, including PR reviews
+tags: [python, review, quality]
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace

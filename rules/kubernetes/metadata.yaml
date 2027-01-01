@@ -1,0 +1,14 @@
+name: Kubernetes
+description: Kubernetes manifest conventions — resources, probes, secrets, namespaces, deployments, images
+tags:
+- docker
+- kubernetes
+author: aviz92
+version: 1.0.0
+origin: https://github.com/avizbuilder/ai-agents-marketplace
+globs:
+- '**/k8s/**'
+- '**/kubernetes/**'
+- '**/*.k8s.yml'
+- '**/*.k8s.yaml'
+alwaysApply: false
