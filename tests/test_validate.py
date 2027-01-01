@@ -7,7 +7,7 @@ from rich.console import Console
 
 import marketplace.cli.validate as cli_validate
 from marketplace.kind_catalog.validate import validate_catalog
-from utils import get_marketplace_root
+from marketplace.utils import get_marketplace_root
 
 
 def _write_item(root: Path, kind_dir: str, item_id: str, metadata: str, body_file: str) -> None:

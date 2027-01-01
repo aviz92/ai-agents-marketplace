@@ -6,7 +6,7 @@ from rich.console import Console
 
 from marketplace.consts import display
 from marketplace.kind_catalog.validate import ValidationIssue, validate_catalog
-from utils import get_marketplace_root
+from marketplace.utils import get_marketplace_root
 
 _SEVERITY_COLOR: dict[str, str] = {"error": "red", "warning": "yellow"}
 
