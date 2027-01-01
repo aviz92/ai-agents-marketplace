@@ -60,8 +60,11 @@ class TestDetectPlatforms:
 
     def test_detect_platforms_oserror_during_detection_is_swallowed(self, tmp_path: Path) -> None:
         """An OSError in _detect_agent must never crash detect_platforms."""
-        with patch("marketplace.detect._detect_agent", side_effect=OSError("disk error")):
+        with patch(
+            "marketplace.detect.orchestrator._detect_agent", side_effect=OSError("disk error")
+        ) as detect_agent:
             platforms = detect_platforms(tmp_path)
+        assert detect_agent.call_count == len(AGENT_NAMES), "The failing detector never ran"
         assert len(platforms) == len(
             AGENT_NAMES
         ), "All agents must still appear even after an OSError"
@@ -92,3 +95,12 @@ class TestPlatformDataclass:
     def test_platform_detection_source_defaults_to_none(self) -> None:
         p = Platform(id="x", name="X", detected=False, indicator=None)
         assert p.detection_source is None
+
+    @pytest.mark.parametrize(
+        ("detected", "expected"),
+        [(True, "X (✅ detected)"), (False, "X (❌ not detected)")],
+        ids=["detected", "not_detected"],
+    )
+    def test_platform_label_shows_detection_status(self, detected: bool, expected: str) -> None:
+        label = Platform(id="x", name="X", detected=detected, indicator=None).label
+        assert label == expected, f"Wrong label: {label}"
